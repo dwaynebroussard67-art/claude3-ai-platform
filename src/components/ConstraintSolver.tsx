@@ -2,105 +2,49 @@
 
 import { useState } from 'react';
 import { Network, Play, Loader2, CheckCircle2 } from 'lucide-react';
+import { constraintExamples } from '@/lib/examples';
 
 export function ConstraintSolver() {
-  const [problemType, setProblemType] = useState('sudoku');
+  const [problemType, setProblemType] = useState<'sudoku' | 'nqueens' | 'graph'>('sudoku');
   const [solving, setSolving] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const solveProblem = async () => {
     setSolving(true);
     setResult(null);
+    setError(null);
 
     try {
-      let problem;
-
-      if (problemType === 'sudoku') {
-        // Simple 4x4 Sudoku example
-        problem = {
-          variables: [
-            { name: 'A1', domain: [1, 2, 3, 4] },
-            { name: 'A2', domain: [1, 2, 3, 4] },
-            { name: 'A3', domain: [1, 2, 3, 4] },
-            { name: 'A4', domain: [1, 2, 3, 4] },
-            { name: 'B1', domain: [1, 2, 3, 4] },
-            { name: 'B2', domain: [1, 2, 3, 4] },
-            { name: 'B3', domain: [1, 2, 3, 4] },
-            { name: 'B4', domain: [1, 2, 3, 4] },
-          ],
-          constraints: [
-            {
-              type: 'global',
-              variables: ['A1', 'A2', 'A3', 'A4'],
-              description: 'Row A all different',
-            },
-            {
-              type: 'global',
-              variables: ['B1', 'B2', 'B3', 'B4'],
-              description: 'Row B all different',
-            },
-            {
-              type: 'global',
-              variables: ['A1', 'B1'],
-              description: 'Column 1 all different',
-            },
-          ],
-        };
-      } else if (problemType === 'nqueens') {
-        // 4-Queens problem
-        problem = {
-          variables: [
-            { name: 'Q1', domain: [1, 2, 3, 4] },
-            { name: 'Q2', domain: [1, 2, 3, 4] },
-            { name: 'Q3', domain: [1, 2, 3, 4] },
-            { name: 'Q4', domain: [1, 2, 3, 4] },
-          ],
-          constraints: [
-            {
-              type: 'global',
-              variables: ['Q1', 'Q2', 'Q3', 'Q4'],
-              description: 'All queens in different rows',
-            },
-          ],
-        };
-      } else {
-        // Graph coloring
-        problem = {
-          variables: [
-            { name: 'Node1', domain: [1, 2, 3] }, // Colors: 1=Red, 2=Green, 3=Blue
-            { name: 'Node2', domain: [1, 2, 3] },
-            { name: 'Node3', domain: [1, 2, 3] },
-            { name: 'Node4', domain: [1, 2, 3] },
-          ],
-          constraints: [
-            {
-              type: 'binary',
-              variables: ['Node1', 'Node2'],
-              description: 'Adjacent nodes must have different colors',
-            },
-            {
-              type: 'binary',
-              variables: ['Node2', 'Node3'],
-              description: 'Adjacent nodes must have different colors',
-            },
-          ],
-        };
-      }
+      const example =
+        problemType === 'sudoku'
+          ? constraintExamples.sudoku4x4
+          : problemType === 'nqueens'
+            ? constraintExamples.nQueens
+            : constraintExamples.graphColoring;
 
       const res = await fetch('/api/constraint/solve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: problemType,
-          description: `Solving ${problemType} problem`,
-          problem,
+          name: example.name,
+          description: example.description,
+          problem: {
+            variables: example.variables,
+            constraints: example.constraints,
+          },
         }),
       });
 
       const data = await res.json();
-      setResult(data);
-    } catch (error) {
-      console.error('Solving failed:', error);
+
+      if (data.error) {
+        setError(data.error);
+      } else {
+        setResult(data);
+      }
+    } catch (err: any) {
+      setError(err.message || 'Solving failed');
     } finally {
       setSolving(false);
     }
@@ -129,12 +73,12 @@ export function ConstraintSolver() {
             <label className="block text-white font-semibold mb-2">Problem Type</label>
             <select
               value={problemType}
-              onChange={(e) => setProblemType(e.target.value)}
+              onChange={(e) => setProblemType(e.target.value as typeof problemType)}
               className="w-full bg-white/10 text-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500"
             >
               <option value="sudoku">Sudoku (4x4)</option>
               <option value="nqueens">N-Queens (4x4)</option>
-              <option value="graph-coloring">Graph Coloring</option>
+              <option value="graph">Graph Coloring</option>
             </select>
           </div>
 
@@ -158,12 +102,20 @@ export function ConstraintSolver() {
         </div>
       </div>
 
+      {/* Error */}
+      {error && (
+        <div className="bg-red-500/20 border border-red-500/50 rounded-2xl p-6">
+          <h3 className="text-xl font-bold text-red-400 mb-2">Solving Failed</h3>
+          <p className="text-red-200">{error}</p>
+        </div>
+      )}
+
       {/* Results */}
       {result && (
         <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 shadow-2xl p-6">
           <h3 className="text-xl font-bold text-white mb-4 flex items-center space-x-2">
-            <CheckCircle2 className="w-6 h-6 text-green-400" />
-            <span>Solution Found</span>
+            <CheckCircle2 className={`w-6 h-6 ${result.success ? 'text-green-400' : 'text-red-400'}`} />
+            <span>{result.success ? 'Solution Found' : 'No Solution'}</span>
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -177,7 +129,7 @@ export function ConstraintSolver() {
             </div>
             <div className="bg-white/10 rounded-lg p-4">
               <div className="text-gray-400 text-sm">Status</div>
-              <div className="text-green-400 text-2xl font-bold">
+              <div className={`${result.success ? 'text-green-400' : 'text-red-400'} text-2xl font-bold`}>
                 {result.success ? 'Solved' : 'No Solution'}
               </div>
             </div>

@@ -3,22 +3,26 @@ import { Pool } from "pg";
 
 const databaseUrl = process.env.DATABASE_URL;
 
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is required");
-}
+/**
+ * Whether a real PostgreSQL database is configured.
+ * The app degrades gracefully to an in-memory store when it is not,
+ * so it can still be built and run without a database.
+ */
+export const hasDatabase = Boolean(databaseUrl);
 
 const globalForDb = globalThis as typeof globalThis & {
   __arenaNextJsPostgresqlPool?: Pool;
 };
 
-export const pool =
-  globalForDb.__arenaNextJsPostgresqlPool ??
-  new Pool({
-    connectionString: databaseUrl,
-  });
+export const pool: Pool | null = hasDatabase
+  ? (globalForDb.__arenaNextJsPostgresqlPool ??
+    new Pool({
+      connectionString: databaseUrl,
+    }))
+  : null;
 
-if (process.env.NODE_ENV !== "production") {
+if (pool && process.env.NODE_ENV !== "production") {
   globalForDb.__arenaNextJsPostgresqlPool = pool;
 }
 
-export const db = drizzle(pool);
+export const db = pool ? drizzle(pool) : null;

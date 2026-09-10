@@ -224,7 +224,7 @@ export class GeneticProgramming {
   async evolve(
     fitnessFunction: (evaluate: (vars: Record<string, number>) => number) => number,
     onProgress?: (generation: number, best: Individual) => void
-  ): Promise<Individual> {
+  ): Promise<Individual | null> {
     this.initializePopulation();
     
     for (let i = 0; i < this.config.maxGenerations; i++) {
@@ -240,7 +240,7 @@ export class GeneticProgramming {
       }
     }
 
-    return this.bestIndividual!;
+    return this.bestIndividual;
   }
 
   // Convert gene to human-readable string

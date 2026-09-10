@@ -30,7 +30,15 @@ export class ConstraintSolver {
   private startTime: number = 0;
 
   constructor(problem: CSProblem) {
-    this.problem = JSON.parse(JSON.stringify(problem)); // Deep copy
+    // Deep-copy variables/domains but keep constraint objects intact:
+    // constraints hold predicate functions, which JSON cloning would strip.
+    this.problem = {
+      variables: problem.variables.map((v) => ({
+        ...v,
+        domain: [...v.domain],
+      })),
+      constraints: [...problem.constraints],
+    };
   }
 
   // Check if assignment is consistent with all constraints
@@ -360,6 +368,30 @@ export const Constraints = {
       const values = variables.map(v => assignment[v]);
       if (values.some(v => v === undefined)) return true;
       return values.reduce((a, b) => a! + b!, 0) === target;
+    },
+  }),
+
+  // N-Queens: queens Q0..Qn-1 must not attack each other on diagonals.
+  // A queen's position is its assigned value; its row is its index in the list.
+  queensNoAttack: (variables: string[]): Constraint => ({
+    type: 'global',
+    variables,
+    description: 'No two queens may attack each other on a diagonal',
+    predicate: (assignment) => {
+      const assigned = variables
+        .map((name, index) => ({ name, index, value: assignment[name] }))
+        .filter((q) => q.value !== undefined);
+
+      for (let i = 0; i < assigned.length; i++) {
+        for (let j = i + 1; j < assigned.length; j++) {
+          const a = assigned[i];
+          const b = assigned[j];
+          if (Math.abs(a.value - b.value) === Math.abs(a.index - b.index)) {
+            return false;
+          }
+        }
+      }
+      return true;
     },
   }),
 };

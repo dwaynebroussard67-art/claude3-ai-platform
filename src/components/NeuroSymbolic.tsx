@@ -2,13 +2,7 @@
 
 import { useState } from 'react';
 import { Sparkles, Brain, Code, Plus } from 'lucide-react';
-
-interface Fact {
-  key: string;
-  value: any;
-  confidence: number;
-  source: 'neural' | 'symbolic' | 'user';
-}
+import { NeuroSymbolicEngine, type Fact } from '@/lib/neuro-symbolic';
 
 export function NeuroSymbolic() {
   const [facts, setFacts] = useState<Fact[]>([]);
@@ -19,57 +13,48 @@ export function NeuroSymbolic() {
   const addFact = () => {
     if (!newFactKey.trim() || !newFactValue.trim()) return;
 
+    const parsedValue =
+      newFactValue === 'true' || newFactValue === 'false'
+        ? newFactValue === 'true'
+        : newFactValue;
+
     const newFact: Fact = {
-      key: newFactKey,
-      value: newFactValue === 'true' || newFactValue === 'false' 
-        ? newFactValue === 'true' 
-        : newFactValue,
+      key: newFactKey.trim(),
+      value: parsedValue,
       confidence: 1.0,
       source: 'user',
     };
 
-    setFacts([...facts, newFact]);
+    setFacts((prev) => [...prev, newFact]);
     setNewFactKey('');
     setNewFactValue('');
   };
 
-  const runInference = async () => {
-    // Simulate forward chaining inference
-    const derivedFacts: Fact[] = [];
+  const runInference = () => {
+    // Load the current knowledge base into the symbolic engine and run
+    // forward chaining (transitivity, AND, negation rules).
+    const engine = new NeuroSymbolicEngine();
 
-    // Example: If we have "A_greater_than_B" and "B_greater_than_C",
-    // derive "A_greater_than_C" (transitivity)
-    
-    facts.forEach((fact1, i) => {
-      facts.forEach((fact2, j) => {
-        if (i !== j) {
-          const match1 = fact1.key.match(/(.+)_greater_than_(.+)/);
-          const match2 = fact2.key.match(/(.+)_greater_than_(.+)/);
+    for (const fact of facts) {
+      engine.addFact(fact.key, fact.value, fact.confidence, fact.source);
+    }
 
-          if (match1 && match2 && match1[2] === match2[1]) {
-            const newKey = `${match1[1]}_greater_than_${match2[2]}`;
-            
-            if (!facts.some(f => f.key === newKey) && !derivedFacts.some(f => f.key === newKey)) {
-              derivedFacts.push({
-                key: newKey,
-                value: true,
-                confidence: Math.min(fact1.confidence, fact2.confidence),
-                source: 'symbolic',
-              });
-            }
-          }
-        }
-      });
-    });
+    const result = engine.forwardChain();
 
-    if (derivedFacts.length > 0) {
-      setFacts([...facts, ...derivedFacts]);
-      setInference(`Derived ${derivedFacts.length} new fact(s) through symbolic inference!`);
+    const derived = result.facts.filter(
+      (f) => !facts.some((existing) => existing.key === f.key)
+    );
+
+    if (derived.length > 0) {
+      setFacts(result.facts);
+      setInference(
+        `Derived ${derived.length} new fact(s) through symbolic inference (${result.rulesApplied.length} rule application(s))!`
+      );
     } else {
       setInference('No new facts could be inferred from current knowledge base.');
     }
 
-    setTimeout(() => setInference(''), 3000);
+    setTimeout(() => setInference(''), 4000);
   };
 
   return (
@@ -190,7 +175,7 @@ export function NeuroSymbolic() {
       {/* Example Patterns */}
       <div className="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 shadow-2xl p-6">
         <h3 className="text-xl font-bold text-white mb-4">Example Patterns</h3>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-white/5 rounded-lg p-4">
             <div className="text-orange-400 font-semibold mb-2">Transitivity</div>
@@ -199,12 +184,12 @@ export function NeuroSymbolic() {
               <br />→ <code>A_greater_than_C</code>
             </div>
           </div>
-          
+
           <div className="bg-white/5 rounded-lg p-4">
             <div className="text-orange-400 font-semibold mb-2">Logical AND</div>
             <div className="text-gray-300 text-sm">
-              <code>condition_A</code> + <code>condition_B</code>
-              <br />→ <code>condition_A_and_condition_B</code>
+              <code>is_raining</code> + <code>is_cold</code>
+              <br />→ <code>is_raining_and_is_cold</code>
             </div>
           </div>
         </div>

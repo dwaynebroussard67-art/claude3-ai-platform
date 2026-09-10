@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { ClaudeChat } from '@/components/ClaudeChat';
 import { GeneticAlgorithm } from '@/components/GeneticAlgorithm';
 import { ConstraintSolver } from '@/components/ConstraintSolver';
@@ -21,19 +21,6 @@ type Tab = 'chat' | 'genetic' | 'constraint' | 'neuro' | 'dashboard';
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<Tab>('chat');
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-violet-900 flex items-center justify-center">
-        <div className="text-white text-2xl">Loading AI System...</div>
-      </div>
-    );
-  }
 
   const tabs = [
     { id: 'chat' as Tab, name: 'Claude AI', icon: Brain, color: 'from-blue-500 to-cyan-500' },

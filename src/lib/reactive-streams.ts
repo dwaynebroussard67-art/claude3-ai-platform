@@ -1,6 +1,6 @@
 // Reactive Programming with RxJS - Event-driven reactive streams
 
-import { Subject, BehaviorSubject, ReplaySubject, Observable, merge, fromEvent } from 'rxjs';
+import { Subject, BehaviorSubject, ReplaySubject, Observable, merge } from 'rxjs';
 import { map, filter, debounceTime, distinctUntilChanged, scan, share, throttleTime } from 'rxjs/operators';
 
 export interface ReactiveEvent<T = any> {

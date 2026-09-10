@@ -43,7 +43,10 @@ export class NeuroSymbolicEngine {
         condition: (facts) => {
           const comparisons: Array<[string, string, string]> = [];
           for (const [key, fact] of Object.entries(facts)) {
-            const match = key.match(/(.+)_greater_than_(.+)/);
+            // Only parse atomic comparison facts: conjunctions (X_and_Y) are
+            // handled by the AND rule and must not be re-parsed here.
+            if (key.includes('_and_')) continue;
+            const match = key.match(/^(.+)_greater_than_(.+)$/);
             if (match && fact.value === true) {
               comparisons.push([match[1], match[2], key]);
             }
@@ -64,7 +67,8 @@ export class NeuroSymbolicEngine {
         action: (facts) => {
           const comparisons: Array<[string, string]> = [];
           for (const [key, fact] of Object.entries(facts)) {
-            const match = key.match(/(.+)_greater_than_(.+)/);
+            if (key.includes('_and_')) continue;
+            const match = key.match(/^(.+)_greater_than_(.+)$/);
             if (match && fact.value === true) {
               comparisons.push([match[1], match[2]]);
             }
@@ -92,11 +96,29 @@ export class NeuroSymbolicEngine {
       // Logical AND rule
       {
         id: 'logical_and',
-        description: 'Combine conditions with AND logic',
+        description: 'Combine true facts with AND logic (A ∧ B)',
         confidence: 1.0,
         condition: (facts) => {
+          // Only combine atomic facts: deriving conjunctions of conjunctions
+          // would grow the knowledge base combinatorially.
+          const trueKeys = Object.keys(facts).filter(
+            (k) => facts[k]?.value === true && !k.includes('_and_')
+          );
+
+          // Any pair of true atomic facts without a combined fact can be derived
+          for (let i = 0; i < trueKeys.length; i++) {
+            for (let j = i + 1; j < trueKeys.length; j++) {
+              const a = trueKeys[i];
+              const b = trueKeys[j];
+              if (!facts[`${a}_and_${b}`] || !facts[`${b}_and_${a}`]) {
+                return true;
+              }
+            }
+          }
+
+          // Also repair an explicitly present combined fact that is currently false
           for (const key of Object.keys(facts)) {
-            const match = key.match(/(.+)_and_(.+)/);
+            const match = key.match(/^(.+)_and_(.+)$/);
             if (match) {
               const [, a, b] = match;
               if (facts[a]?.value && facts[b]?.value && !facts[key]?.value) {
@@ -104,22 +126,46 @@ export class NeuroSymbolicEngine {
               }
             }
           }
+
           return false;
         },
         action: (facts) => {
           const newFacts: Record<string, any> = {};
+          const trueKeys = Object.keys(facts).filter(
+            (k) => facts[k]?.value === true && !k.includes('_and_')
+          );
+
+          // Derive A_and_B for every pair of true atomic facts
+          for (let i = 0; i < trueKeys.length; i++) {
+            for (let j = i + 1; j < trueKeys.length; j++) {
+              const a = trueKeys[i];
+              const b = trueKeys[j];
+              const ab = `${a}_and_${b}`;
+              const ba = `${b}_and_${a}`;
+              const confidence = Math.min(facts[a].confidence, facts[b].confidence);
+              if (!facts[ab]) {
+                newFacts[ab] = { value: true, confidence };
+              }
+              if (!facts[ba]) {
+                newFacts[ba] = { value: true, confidence };
+              }
+            }
+          }
+
+          // Repair explicitly present combined facts that are false
           for (const key of Object.keys(facts)) {
-            const match = key.match(/(.+)_and_(.+)/);
+            const match = key.match(/^(.+)_and_(.+)$/);
             if (match) {
               const [, a, b] = match;
               if (facts[a]?.value && facts[b]?.value && !facts[key]?.value) {
                 newFacts[key] = {
-                  value: facts[a].value && facts[b].value,
+                  value: true,
                   confidence: Math.min(facts[a].confidence, facts[b].confidence),
                 };
               }
             }
           }
+
           return newFacts;
         },
       },
@@ -131,7 +177,7 @@ export class NeuroSymbolicEngine {
         confidence: 1.0,
         condition: (facts) => {
           for (const key of Object.keys(facts)) {
-            const match = key.match(/not_(.+)/);
+            const match = key.match(/^not_(.+)$/);
             if (match) {
               const [, a] = match;
               if (facts[a] !== undefined && facts[key] === undefined) {
@@ -144,7 +190,7 @@ export class NeuroSymbolicEngine {
         action: (facts) => {
           const newFacts: Record<string, any> = {};
           for (const key of Object.keys(facts)) {
-            const match = key.match(/not_(.+)/);
+            const match = key.match(/^not_(.+)$/);
             if (match) {
               const [, a] = match;
               if (facts[a] !== undefined && facts[key] === undefined) {

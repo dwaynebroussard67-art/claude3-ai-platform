@@ -56,6 +56,9 @@ export const geneticExamples = {
   },
 };
 
+// Constraint examples are sent over the wire as JSON, so constraints are
+// described by type + variables (no functions). The API rebuilds the
+// predicates server-side in /api/constraint/solve.
 export const constraintExamples = {
   sudoku4x4: {
     name: '4x4 Sudoku',
@@ -89,26 +92,33 @@ export const constraintExamples = {
       { type: 'global', variables: ['A2', 'B2', 'C2', 'D2'], description: 'Column 2 all different' },
       { type: 'global', variables: ['A3', 'B3', 'C3', 'D3'], description: 'Column 3 all different' },
       { type: 'global', variables: ['A4', 'B4', 'C4', 'D4'], description: 'Column 4 all different' },
+      // All different in 2x2 boxes
+      { type: 'global', variables: ['A1', 'A2', 'B1', 'B2'], description: 'Top-left box all different' },
+      { type: 'global', variables: ['A3', 'A4', 'B3', 'B4'], description: 'Top-right box all different' },
+      { type: 'global', variables: ['C1', 'C2', 'D1', 'D2'], description: 'Bottom-left box all different' },
+      { type: 'global', variables: ['C3', 'C4', 'D3', 'D4'], description: 'Bottom-right box all different' },
     ],
   },
 
   nQueens: {
     name: '4-Queens Problem',
-    description: 'Place 4 queens on a 4x4 board',
+    description: 'Place 4 queens on a 4x4 board so that no two attack each other',
     variables: [
+      { name: 'Q0', domain: [1, 2, 3, 4] },
       { name: 'Q1', domain: [1, 2, 3, 4] },
       { name: 'Q2', domain: [1, 2, 3, 4] },
       { name: 'Q3', domain: [1, 2, 3, 4] },
-      { name: 'Q4', domain: [1, 2, 3, 4] },
     ],
     constraints: [
-      { type: 'global', variables: ['Q1', 'Q2', 'Q3', 'Q4'], description: 'All queens in different rows' },
+      { type: 'global', variables: ['Q0', 'Q1', 'Q2', 'Q3'], description: 'All queens in different rows' },
+      // No two queens may share a diagonal (value = row, index = column)
+      { type: 'nqueens', variables: ['Q0', 'Q1', 'Q2', 'Q3'], description: 'No two queens attack on a diagonal' },
     ],
   },
 
   graphColoring: {
     name: 'Graph Coloring',
-    description: 'Color a simple graph with 3 colors',
+    description: 'Color a simple graph with 3 colors so adjacent nodes differ',
     variables: [
       { name: 'Node1', domain: [1, 2, 3] },
       { name: 'Node2', domain: [1, 2, 3] },

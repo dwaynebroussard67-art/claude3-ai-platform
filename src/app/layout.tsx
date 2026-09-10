@@ -25,8 +25,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <link rel="manifest" href="/manifest.json" />
+        <link rel="icon" href="/icon-32.png" sizes="32x32" />
+        <link rel="apple-touch-icon" href="/icon-180.png" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="theme-color" content="#7c3aed" />
       </head>
       <body className="bg-slate-100 text-slate-900 antialiased">{children}</body>
     </html>

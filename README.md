@@ -5,7 +5,7 @@ A comprehensive AI system built with Next.js and PostgreSQL, featuring cutting-e
 ## 🚀 Features
 
 ### 🧠 Claude AI Integration
-- Full integration with Claude 3.5 Sonnet
+- Full integration with Claude (configurable model, defaults to `claude-sonnet-4-6`)
 - Conversational AI interface with context awareness
 - Persistent conversation history
 - Real-time streaming responses
@@ -75,16 +75,18 @@ npm install
 
 2. **Set up your Anthropic API key**:
    - Get your API key from [Anthropic Console](https://console.anthropic.com/)
-   - Add it to `.env`:
+   - Copy `.env.example` to `.env` and add your key:
    ```
    ANTHROPIC_API_KEY=your_api_key_here
+   # Optional: override the model (defaults to claude-sonnet-4-6)
+   # CLAUDE_MODEL=claude-sonnet-4-6
    ```
 
-3. **Initialize the database**:
+3. **(Optional) Set up PostgreSQL**:
 ```bash
-# The database will be automatically set up on first run
-# Or manually push schema:
+# Point DATABASE_URL at your Postgres instance in .env, then push the schema:
 npx drizzle-kit push
+# Without DATABASE_URL the app still runs — it falls back to an in-memory store.
 ```
 
 4. **Run the development server**:

@@ -1,24 +1,45 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { X, BookOpen, Zap, CheckCircle } from 'lucide-react';
 
-export function GettingStarted() {
-  const [show, setShow] = useState(false);
+const FEATURE_COLORS: Record<string, string> = {
+  blue: 'text-blue-400',
+  green: 'text-green-400',
+  purple: 'text-purple-400',
+  orange: 'text-orange-400',
+  indigo: 'text-indigo-400',
+};
 
-  useEffect(() => {
-    const hasSeenGuide = localStorage.getItem('hasSeenGettingStarted');
-    if (!hasSeenGuide) {
-      setShow(true);
-    }
-  }, []);
+const emptySubscribe = () => () => {};
+
+export function GettingStarted() {
+  // Read localStorage without a setState-in-effect pattern:
+  // useSyncExternalStore with a server snapshot of `false` avoids hydration mismatch.
+  const hasSeenGuide = useSyncExternalStore(
+    emptySubscribe,
+    () => {
+      try {
+        return localStorage.getItem('hasSeenGettingStarted') !== null;
+      } catch {
+        return false;
+      }
+    },
+    () => false
+  );
+
+  const [dismissed, setDismissed] = useState(false);
+
+  if (hasSeenGuide || dismissed) return null;
 
   const handleClose = () => {
-    localStorage.setItem('hasSeenGettingStarted', 'true');
-    setShow(false);
+    try {
+      localStorage.setItem('hasSeenGettingStarted', 'true');
+    } catch {
+      // localStorage unavailable (e.g. privacy mode) — just dismiss for this session
+    }
+    setDismissed(true);
   };
-
-  if (!show) return null;
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -32,6 +53,7 @@ export function GettingStarted() {
             </div>
             <button
               onClick={handleClose}
+              aria-label="Close getting started guide"
               className="text-gray-400 hover:text-white transition-colors"
             >
               <X className="w-6 h-6" />
@@ -64,7 +86,7 @@ export function GettingStarted() {
               {[
                 {
                   title: 'Claude AI Chat',
-                  description: 'Conversational AI powered by Claude 3.5 Sonnet with full context awareness',
+                  description: 'Conversational AI powered by Claude with full context awareness',
                   color: 'blue',
                 },
                 {
@@ -92,7 +114,7 @@ export function GettingStarted() {
                   key={index}
                   className="bg-white/10 rounded-lg p-4 flex items-start space-x-3"
                 >
-                  <CheckCircle className={`w-5 h-5 text-${feature.color}-400 flex-shrink-0 mt-1`} />
+                  <CheckCircle className={`w-5 h-5 ${FEATURE_COLORS[feature.color]} flex-shrink-0 mt-1`} />
                   <div>
                     <h4 className="text-white font-semibold mb-1">{feature.title}</h4>
                     <p className="text-gray-300 text-sm">{feature.description}</p>
@@ -106,10 +128,10 @@ export function GettingStarted() {
           <div className="mt-6 bg-purple-500/20 border border-purple-500/50 rounded-lg p-4">
             <h3 className="text-purple-400 font-bold mb-2">📱 Install as App</h3>
             <p className="text-white text-sm">
-              This is a Progressive Web App! Install it on your S25 Ultra for a native app experience:
+              This is a Progressive Web App! Install it on your phone for a native app experience:
             </p>
             <ul className="text-white text-sm mt-2 space-y-1 list-disc list-inside">
-              <li>Tap browser menu (⋮) → "Install app"</li>
+              <li>Tap browser menu (⋮) → “Install app”</li>
               <li>Launch from home screen</li>
               <li>Works offline once cached</li>
             </ul>

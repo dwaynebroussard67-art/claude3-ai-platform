@@ -1,18 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
-import { conversations, messages } from '@/db/schema';
-import { eq, desc } from 'drizzle-orm';
+import { conversations } from '@/db/schema';
+import { desc } from 'drizzle-orm';
+import { createConversation, listConversations } from '@/lib/memory-store';
 
 // Create a new conversation
 export async function POST(request: NextRequest) {
   try {
     const { title } = await request.json();
 
-    const [conversation] = await db.insert(conversations).values({
-      title: title || 'New Conversation',
-    }).returning();
+    if (db) {
+      const [conversation] = await db.insert(conversations).values({
+        title: title || 'New Conversation',
+      }).returning();
 
-    return NextResponse.json({ conversation });
+      return NextResponse.json({ conversation });
+    }
+
+    return NextResponse.json({
+      conversation: createConversation(title || 'New Conversation'),
+    });
   } catch (error: any) {
     console.error('Failed to create conversation:', error);
     return NextResponse.json(
@@ -25,12 +32,16 @@ export async function POST(request: NextRequest) {
 // Get all conversations
 export async function GET(request: NextRequest) {
   try {
-    const allConversations = await db
-      .select()
-      .from(conversations)
-      .orderBy(desc(conversations.updatedAt));
+    if (db) {
+      const allConversations = await db
+        .select()
+        .from(conversations)
+        .orderBy(desc(conversations.updatedAt));
 
-    return NextResponse.json({ conversations: allConversations });
+      return NextResponse.json({ conversations: allConversations });
+    }
+
+    return NextResponse.json({ conversations: listConversations() });
   } catch (error: any) {
     console.error('Failed to fetch conversations:', error);
     return NextResponse.json(

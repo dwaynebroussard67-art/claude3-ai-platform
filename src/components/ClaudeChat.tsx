@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Send, Loader2, MessageSquare, Plus } from 'lucide-react';
 
 interface Message {
@@ -15,15 +15,7 @@ export function ClaudeChat() {
   const [conversationId, setConversationId] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    createConversation();
-  }, []);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
-  const createConversation = async () => {
+  const createConversation = useCallback(async () => {
     try {
       const res = await fetch('/api/conversation', {
         method: 'POST',
@@ -31,11 +23,26 @@ export function ClaudeChat() {
         body: JSON.stringify({ title: 'AI Chat Session' }),
       });
       const data = await res.json();
-      setConversationId(data.conversation.id);
+      if (data.conversation?.id) {
+        setConversationId(data.conversation.id);
+      }
     } catch (error) {
       console.error('Failed to create conversation:', error);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    // Create the initial conversation asynchronously after mount
+    // (the async callback keeps the fetch out of the synchronous effect body).
+    const timer = setTimeout(() => {
+      createConversation();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [createConversation]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
   const saveMessage = async (role: string, content: string) => {
     if (!conversationId) return;
@@ -113,7 +120,7 @@ Help the user solve complex problems using these advanced techniques.`,
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
@@ -189,7 +196,7 @@ Help the user solve complex problems using these advanced techniques.`,
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyDown}
             placeholder="Ask Claude anything..."
             className="flex-1 bg-white/10 text-white placeholder-gray-400 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-cyan-500 resize-none"
             rows={2}
